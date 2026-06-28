@@ -3,6 +3,8 @@ services:
     name: oyun-anlari-forum
     runtime: node
     plan: free
+    repo: https://github.com/emreylcr/oyun-anlari-forum
+    branch: main
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /

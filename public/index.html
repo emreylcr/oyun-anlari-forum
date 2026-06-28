@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Oyun Anları — Oyun Anlarını Paylaş</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="/" class="navbar-brand">
+      <div class="brand-icon">🎮</div>
+      Oyun Anları
+    </a>
+    <ul class="navbar-nav">
+      <li><a href="/" class="active">Keşfet</a></li>
+      <li id="nav-auth"></li>
+    </ul>
+  </nav>
+
+  <div class="main-layout">
+    <div class="content-area">
+      <section class="hero">
+        <div class="hero-badge">🎯 Oyuncu Topluluğu</div>
+        <div class="hero-content">
+          <h1>En iyi <span>oyun anlarını</span> paylaş</h1>
+          <p>Epik zaferlerden komik anlara — ekran görüntülerini, videolarını yükle ve toplulukla paylaş.</p>
+        </div>
+      </section>
+
+      <div id="create-post-section" class="card create-post-card hidden">
+        <div class="card-title">
+          <div class="card-icon">✏️</div>
+          Yeni An Paylaş
+        </div>
+        <form id="create-post-form">
+          <div class="form-group">
+            <label>Başlık</label>
+            <input type="text" class="form-control" id="post-title" placeholder="Epik zafer, komik an, clutch..." required>
+          </div>
+          <div class="form-group">
+            <label>Açıklama</label>
+            <textarea class="form-control" id="post-content" placeholder="Bu anı anlat, ne oldu?" required></textarea>
+          </div>
+          <div class="form-group">
+            <label>Medya</label>
+            <div class="upload-zone" id="post-upload-zone">
+              <input type="file" id="post-media" accept="image/*,video/*,.gif">
+              <div class="upload-zone-icon">📁</div>
+              <p>Dosya seç veya sürükle</p>
+              <p class="hint">JPG · PNG · GIF · MP4 · WEBM</p>
+            </div>
+            <div id="post-preview" class="hidden" style="margin-top:12px"></div>
+          </div>
+          <button type="submit" class="btn btn-primary">Yayınla</button>
+        </form>
+      </div>
+
+      <div id="login-prompt" class="cta-banner hidden">
+        <p>Harika anlarını paylaşmak için topluluğa katıl</p>
+        <div class="btn-group">
+          <a href="/login.html" class="btn btn-secondary">Giriş Yap</a>
+          <a href="/register.html" class="btn btn-primary">Ücretsiz Kayıt Ol</a>
+        </div>
+      </div>
+
+      <div class="feed-header">
+        <h2>Son Paylaşımlar</h2>
+      </div>
+
+      <div id="posts-feed"></div>
+      <div id="feed-loading" class="loading-spinner">
+        <div class="spinner"></div>
+        <span>Gönderiler yükleniyor...</span>
+      </div>
+    </div>
+
+    <aside class="sidebar-right">
+      <div class="sidebar-sticky">
+        <div class="card">
+          <div class="card-title">
+            <div class="card-icon">🎙️</div>
+            Ses Odaları
+          </div>
+          <div id="voice-rooms-list"></div>
+          <button class="btn btn-primary btn-block btn-sm" id="btn-create-room" style="margin-top:14px">+ Oda Oluştur</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <p>© 2026 <span>Oyun Anları</span> — Oyuncular için, oyuncular tarafından</p>
+  </footer>
+
+  <div class="modal-overlay" id="create-room-modal">
+    <div class="modal">
+      <h2>Ses Odası Oluştur</h2>
+      <p class="modal-subtitle">Arkadaşlarınla sesli sohbet et</p>
+      <div class="form-group">
+        <label>Oda Adı</label>
+        <input type="text" class="form-control" id="room-name" placeholder="Örn: Valorant Takımı">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="cancel-room">İptal</button>
+        <button class="btn btn-primary" id="confirm-room">Oluştur</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="voice-panel" id="voice-panel">
+    <div class="voice-panel-header">
+      <span id="voice-room-title">Ses Odası</span>
+      <button class="btn btn-danger btn-sm" id="leave-voice">Ayrıl</button>
+    </div>
+    <div class="voice-panel-body">
+      <div id="voice-members-list"></div>
+      <div class="voice-controls">
+        <button class="btn btn-secondary btn-sm" id="toggle-mute">🎤 Mikrofon</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/voice.js"></script>
+  <script src="/js/home.js"></script>
+</body>
+</html>

@@ -5,6 +5,26 @@ const { avatarUpload, bannerUpload } = require('../middleware/upload');
 
 const router = express.Router();
 
+router.get('/:id/posts', (req, res) => {
+  const userId = Number(req.params.id);
+  const user = db.findUser({ id: userId });
+  if (!user || user.is_banned) return res.status(404).json({ error: 'Kullanıcı bulunamadı' });
+  const posts = db.getPosts()
+    .filter((p) => p.user_id === userId)
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+    .map((post) => {
+      const comment_count = db.getComments().filter((c) => c.post_id === post.id).length;
+      return {
+        ...post,
+        username: user.username,
+        display_name: user.display_name,
+        avatar: user.avatar,
+        comment_count,
+      };
+    });
+  res.json(posts);
+});
+
 router.get('/:id', (req, res) => {
   const user = db.findUser({ id: Number(req.params.id) });
   if (!user || user.is_banned) return res.status(404).json({ error: 'Kullanıcı bulunamadı' });

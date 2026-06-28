@@ -1,10 +1,21 @@
 const express = require('express');
+const fs = require('fs');
+const path = require('path');
 const db = require('../database');
 const { authMiddleware } = require('../middleware/auth');
 const { postUpload } = require('../middleware/upload');
-const path = require('path');
+const { UPLOADS_ROOT } = require('../config');
 
 const router = express.Router();
+
+function deleteUploadedFile(webPath) {
+  if (!webPath || !webPath.startsWith('/uploads/')) return;
+  const relative = webPath.replace(/^\/uploads\//, '');
+  const full = path.join(UPLOADS_ROOT, relative);
+  if (fs.existsSync(full)) {
+    try { fs.unlinkSync(full); } catch { /* ignore */ }
+  }
+}
 
 function enrichPost(post) {
   const user = db.findUser({ id: post.user_id });
@@ -59,6 +70,10 @@ router.delete('/:id', authMiddleware, (req, res) => {
   if (post.user_id !== req.user.id && req.user.role !== 'admin') {
     return res.status(403).json({ error: 'Yetkiniz yok' });
   }
+  db.getComments()
+    .filter((c) => c.post_id === post.id)
+    .forEach((c) => { if (c.media_path) deleteUploadedFile(c.media_path); });
+  if (post.media_path) deleteUploadedFile(post.media_path);
   db.deletePost(post.id);
   res.json({ success: true });
 });

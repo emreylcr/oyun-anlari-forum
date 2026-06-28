@@ -18,6 +18,9 @@ async function loadPost() {
     const post = await api(`/posts/${currentPostId}`);
     loading.style.display = 'none';
     const user = { username: post.username, display_name: post.display_name, avatar: post.avatar };
+    const deleteBtn = canDeletePost(post)
+      ? `<button type="button" class="post-delete-btn" id="btn-delete-post" title="Paylaşımı sil">🗑️ Sil</button>`
+      : '';
     let mediaHtml = '';
     if (post.media_path) {
       const badge = post.media_type === 'video' ? 'Video' : 'Görsel';
@@ -30,10 +33,11 @@ async function loadPost() {
       <article class="post-card">
         <div class="post-header">
           ${avatarHtml(user)}
-          <div>
+          <div class="post-header-info">
             <div class="post-author">${post.display_name || post.username}</div>
             <div class="post-date">${formatDate(post.created_at)}</div>
           </div>
+          ${deleteBtn}
         </div>
         ${mediaHtml}
         <div class="post-body">
@@ -51,6 +55,9 @@ async function loadPost() {
       </article>
     `;
     setupCommentForms(document.getElementById('comment-form-wrap'));
+    document.getElementById('btn-delete-post')?.addEventListener('click', () => {
+      deletePost(currentPostId, () => { window.location.href = '/'; });
+    });
   } catch {
     loading.textContent = 'Gönderi bulunamadı';
   }

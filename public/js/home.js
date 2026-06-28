@@ -31,14 +31,53 @@ function setupPostForm() {
     formData.append('content', content);
     if (selectedMedia) formData.append('media', selectedMedia);
 
+    const submitBtn = document.getElementById('post-submit-btn');
+    const progressWrap = document.getElementById('upload-progress');
+    const progressBar = document.getElementById('upload-progress-bar');
+    const progressText = document.getElementById('upload-progress-text');
+    const progressPct = document.getElementById('upload-progress-pct');
+
+    submitBtn.disabled = true;
+    progressWrap.classList.remove('hidden', 'is-processing');
+    progressBar.style.width = '0%';
+    progressPct.textContent = '0%';
+    progressText.textContent = selectedMedia
+      ? `Yükleniyor... (${formatFileSize(selectedMedia.size)})`
+      : 'Gönderiliyor...';
+
     try {
-      await api('/posts', { method: 'POST', body: formData });
+      await apiUpload('/posts', formData, (pct, loaded, total) => {
+        progressBar.style.width = `${pct}%`;
+        progressPct.textContent = `${pct}%`;
+        if (selectedMedia && total) {
+          progressText.textContent = `Yükleniyor... ${formatFileSize(loaded)} / ${formatFileSize(total)}`;
+        } else {
+          progressText.textContent = pct < 100 ? 'Gönderiliyor...' : 'İşleniyor...';
+        }
+        if (pct >= 100) {
+          progressWrap.classList.add('is-processing');
+          progressText.textContent = 'Sunucuda işleniyor...';
+        }
+      });
+
+      progressWrap.classList.remove('is-processing');
+      progressBar.style.width = '100%';
+      progressPct.textContent = '100%';
+      progressText.textContent = 'Yayınlandı!';
+
       document.getElementById('create-post-form').reset();
       document.getElementById('post-preview').classList.add('hidden');
       selectedMedia = null;
       await loadPosts();
+
+      setTimeout(() => progressWrap.classList.add('hidden'), 1500);
     } catch (err) {
+      progressWrap.classList.remove('is-processing');
+      progressText.textContent = 'Hata oluştu';
       alert(err.message);
+      setTimeout(() => progressWrap.classList.add('hidden'), 2000);
+    } finally {
+      submitBtn.disabled = false;
     }
   });
 }
@@ -48,10 +87,16 @@ function previewMedia(file) {
   const preview = document.getElementById('post-preview');
   preview.classList.remove('hidden');
   const url = URL.createObjectURL(file);
+  const sizeLabel = formatFileSize(file.size);
+  const typeLabel = file.type.startsWith('video/') ? 'Video' : 'Görsel';
   if (file.type.startsWith('video/')) {
-    preview.innerHTML = `<video src="${url}" controls style="max-width:100%;border-radius:8px"></video>`;
+    preview.innerHTML = `
+      <div class="preview-file-info">${typeLabel} · ${sizeLabel}</div>
+      <video src="${url}" controls style="max-width:100%;border-radius:8px;margin-top:8px"></video>`;
   } else {
-    preview.innerHTML = `<img src="${url}" style="max-width:100%;border-radius:8px">`;
+    preview.innerHTML = `
+      <div class="preview-file-info">${typeLabel} · ${sizeLabel}</div>
+      <img src="${url}" style="max-width:100%;border-radius:8px;margin-top:8px">`;
   }
 }
 
@@ -80,6 +125,19 @@ async function loadPosts() {
     feed.querySelectorAll('.post-comments-inline').forEach((section) => {
       setupCommentForms(section);
     });
+    feed.querySelectorAll('.btn-delete-post').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        deletePost(Number(btn.dataset.postId), async () => {
+          document.getElementById(`post-card-${btn.dataset.postId}`)?.remove();
+          const feed = document.getElementById('posts-feed');
+          if (feed && !feed.querySelector('.post-card')) {
+            await loadPosts();
+          }
+        });
+      });
+    });
   } catch {
     loading.textContent = 'Gönderiler yüklenemedi';
   }
@@ -87,6 +145,9 @@ async function loadPosts() {
 
 function renderPostCard(post) {
   const user = { username: post.username, display_name: post.display_name, avatar: post.avatar };
+  const deleteBtn = canDeletePost(post)
+    ? `<button type="button" class="post-delete-btn btn-delete-post" data-post-id="${post.id}" title="Paylaşımı sil">🗑️ Sil</button>`
+    : '';
   let mediaHtml = '';
   if (post.media_path) {
     const badge = post.media_type === 'video' ? 'Video' : 'Görsel';
@@ -99,10 +160,11 @@ function renderPostCard(post) {
     <article class="post-card" id="post-card-${post.id}">
       <div class="post-header">
         ${avatarHtml(user)}
-        <div>
+        <div class="post-header-info">
           <div class="post-author">${post.display_name || post.username}</div>
           <div class="post-date">${formatDate(post.created_at)}</div>
         </div>
+        ${deleteBtn}
       </div>
       ${mediaHtml}
       <div class="post-body">

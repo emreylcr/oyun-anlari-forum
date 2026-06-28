@@ -38,22 +38,26 @@ try {
   $result | ConvertTo-Json -Depth 5
 } catch {
   Write-Host "Blueprint API basarisiz, web service olusturuluyor..." -ForegroundColor Yellow
+  $jwt = [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")
   $svcBody = @{
     type = "web_service"
     name = "oyun-anlari-forum"
     ownerId = $ownerId
     repo = "https://github.com/emreylcr/oyun-anlari-forum"
     branch = "main"
+    envVars = @(
+      @{ key = "NODE_ENV"; value = "production" }
+      @{ key = "JWT_SECRET"; value = $jwt }
+    )
     serviceDetails = @{
-      runtime = "node"
+      env = "node"
       plan = "free"
-      buildCommand = "npm install"
-      startCommand = "npm start"
+      region = "frankfurt"
       healthCheckPath = "/"
-      envVars = @(
-        @{ key = "NODE_ENV"; value = "production" }
-        @{ key = "JWT_SECRET"; value = [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N") }
-      )
+      envSpecificDetails = @{
+        buildCommand = "npm install"
+        startCommand = "npm start"
+      }
     }
   } | ConvertTo-Json -Depth 6
 

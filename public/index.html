@@ -52,7 +52,16 @@
             </div>
             <div id="post-preview" class="hidden" style="margin-top:12px"></div>
           </div>
-          <button type="submit" class="btn btn-primary">Yayınla</button>
+          <div id="upload-progress" class="upload-progress hidden">
+            <div class="upload-progress-info">
+              <span id="upload-progress-text">Yükleniyor...</span>
+              <span id="upload-progress-pct">0%</span>
+            </div>
+            <div class="upload-progress-track">
+              <div class="upload-progress-bar" id="upload-progress-bar"></div>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary" id="post-submit-btn">Yayınla</button>
         </form>
       </div>
 
@@ -108,15 +117,46 @@
     </div>
   </div>
 
+  <div class="voice-panel-backdrop" id="voice-backdrop"></div>
+
   <div class="voice-panel" id="voice-panel">
     <div class="voice-panel-header">
-      <span id="voice-room-title">Ses Odası</span>
-      <button class="btn btn-danger btn-sm" id="leave-voice">Ayrıl</button>
+      <div class="voice-panel-title-wrap">
+        <div class="voice-live-badge"><span class="live-dot"></span> Canlı</div>
+        <h3 id="voice-room-title">Ses Odası</h3>
+        <span id="voice-member-count" class="voice-member-count">0 katılımcı</span>
+      </div>
+      <button type="button" class="voice-btn-close" id="leave-voice" title="Odadan ayrıl" aria-label="Ayrıl">✕</button>
     </div>
     <div class="voice-panel-body">
-      <div id="voice-members-list"></div>
-      <div class="voice-controls">
-        <button class="btn btn-secondary btn-sm" id="toggle-mute">🎤 Mikrofon</button>
+      <section class="voice-section">
+        <div class="voice-section-label">Katılımcılar</div>
+        <div id="voice-members-list" class="voice-members-grid"></div>
+      </section>
+      <section class="voice-section voice-devices">
+        <div class="voice-section-label">Ses Cihazları</div>
+        <div class="voice-device-row">
+          <label for="mic-select">Mikrofon</label>
+          <select id="mic-select" class="voice-select"></select>
+        </div>
+        <div class="voice-device-row">
+          <label for="speaker-select">Hoparlör / Kulaklık</label>
+          <select id="speaker-select" class="voice-select"></select>
+        </div>
+        <p id="speaker-unsupported" class="voice-hint hidden">Hoparlör seçimi bu tarayıcıda desteklenmiyor. Sistem ayarlarından çıkışı değiştirin.</p>
+        <button type="button" class="btn btn-secondary btn-sm btn-block" id="refresh-devices" style="margin-top:10px">🔄 Cihazları Yenile</button>
+      </section>
+      <div id="voice-audio-container" class="voice-audio-container" aria-hidden="true"></div>
+      <div id="voice-status" class="voice-status">Bağlanıyor...</div>
+      <div class="voice-controls-bar">
+        <button type="button" class="voice-control-btn" id="toggle-mute">
+          <span class="vc-icon" id="mute-icon">🎤</span>
+          <span class="vc-label" id="mute-label">Mikrofon</span>
+        </button>
+        <button type="button" class="voice-control-btn" id="resume-audio">
+          <span class="vc-icon">🔊</span>
+          <span class="vc-label">Sesi Aç</span>
+        </button>
       </div>
     </div>
   </div>

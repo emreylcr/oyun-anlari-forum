@@ -36,6 +36,53 @@ async function api(path, options = {}) {
   return data;
 }
 
+function apiUpload(path, formData, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${API}${path}`);
+    const token = getToken();
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+
+    xhr.upload.addEventListener('progress', (e) => {
+      if (e.lengthComputable && onProgress) {
+        onProgress(Math.round((e.loaded / e.total) * 100), e.loaded, e.total);
+      }
+    });
+
+    xhr.addEventListener('load', () => {
+      let data = {};
+      try { data = JSON.parse(xhr.responseText); } catch { /* ignore */ }
+      if (xhr.status >= 200 && xhr.status < 300) resolve(data);
+      else reject(new Error(data.error || 'Yükleme başarısız'));
+    });
+
+    xhr.addEventListener('error', () => reject(new Error('Bağlantı hatası')));
+    xhr.addEventListener('abort', () => reject(new Error('Yükleme iptal edildi')));
+    xhr.send(formData);
+  });
+}
+
+function formatFileSize(bytes) {
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function canDeletePost(post) {
+  const user = getUser();
+  if (!user) return false;
+  return user.id === post.user_id || user.role === 'admin';
+}
+
+async function deletePost(id, onSuccess) {
+  if (!confirm('Bu paylaşımı silmek istediğine emin misin? Dosya da kalıcı olarak silinir.')) return;
+  try {
+    await api(`/posts/${id}`, { method: 'DELETE' });
+    if (onSuccess) onSuccess();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
 function avatarHtml(user, size = '') {
   const cls = `avatar ${size}`;
   if (user.avatar) {

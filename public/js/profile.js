@@ -10,7 +10,8 @@ async function loadProfile() {
   const container = document.getElementById('profile-container');
   try {
     const user = await api('/auth/me');
-    container.innerHTML = renderProfile(user);
+    const posts = await api(`/users/${user.id}/posts`).catch(() => []);
+    container.innerHTML = renderProfile(user, posts);
     setupProfileEvents(user);
     document.getElementById('profile-loading')?.remove();
   } catch {
@@ -19,7 +20,41 @@ async function loadProfile() {
   }
 }
 
-function renderProfile(user) {
+function renderProfilePosts(posts) {
+  if (posts.length === 0) {
+    return `
+      <div class="card empty-state" style="padding:40px">
+        <div class="empty-state-icon">📭</div>
+        <h3>Henüz paylaşım yok</h3>
+        <p>İlk oyun anını ana sayfadan paylaş!</p>
+        <a href="/" class="btn btn-primary btn-sm" style="margin-top:12px">Paylaş</a>
+      </div>`;
+  }
+
+  return `
+    <div class="profile-posts-grid">
+      ${posts.map((post) => {
+        let thumb = '<div class="profile-post-thumb-placeholder">📝</div>';
+        if (post.media_path) {
+          if (post.media_type === 'video') {
+            thumb = `<video src="${post.media_path}" class="profile-post-thumb" muted></video>`;
+          } else {
+            thumb = `<img src="${post.media_path}" class="profile-post-thumb" alt="${escapeHtml(post.title)}">`;
+          }
+        }
+        return `
+          <a href="/post.html?id=${post.id}" class="profile-post-item">
+            ${thumb}
+            <div class="profile-post-meta">
+              <div class="profile-post-title">${escapeHtml(post.title)}</div>
+              <div class="profile-post-stats">💬 ${post.comment_count || 0} · ${formatDate(post.created_at)}</div>
+            </div>
+          </a>`;
+      }).join('')}
+    </div>`;
+}
+
+function renderProfile(user, posts = []) {
   const bannerStyle = user.banner
     ? `<img src="${user.banner}" class="profile-banner" alt="Banner">`
     : `<div class="profile-banner" style="background:linear-gradient(135deg,${user.theme_color || '#6c5ce7'},#a29bfe)"></div>`;
@@ -38,7 +73,18 @@ function renderProfile(user) {
         <div class="profile-name">${escapeHtml(user.display_name || user.username)}</div>
         <div class="profile-username">@${user.username}</div>
         <div class="profile-bio">${user.bio ? escapeHtml(user.bio) : 'Henüz biyografi eklenmemiş.'}</div>
+        <div class="profile-posts-count" style="margin-top:12px">${posts.length} paylaşım</div>
       </div>
+    </div>
+
+    <div class="card profile-posts-section">
+      <div class="profile-posts-header">
+        <div class="card-title" style="margin:0">
+          <div class="card-icon">📸</div>
+          Paylaşımlarım
+        </div>
+      </div>
+      ${renderProfilePosts(posts)}
     </div>
 
     <div class="card" style="margin-top:24px">
